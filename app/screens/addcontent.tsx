@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Text, View, TextInput } from "react-native";
 import { Picker } from "@react-native-picker/picker";
 
-const AddContent = () => {
+export function AddContent() {
   const [contentType, setContentType] = useState("Video");
   const [value, setValue] = useState(0);
 
@@ -22,8 +22,8 @@ const AddContent = () => {
           <Picker.Item label="Podcast" value="Podcast" />
           <Picker.Item label="Movie" value="Movie" />
         </Picker>
-        <Text>Contnet type: {contentType}</Text>
+        <Text>Content type: {contentType}</Text>
       </View>
     </View>
   );
-};
+}

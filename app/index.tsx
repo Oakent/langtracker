@@ -1,87 +1,64 @@
-import * as SQLite from "expo-sqlite";
-import { drizzle } from "drizzle-orm/expo-sqlite";
-import { Text, View } from "react-native";
-import { useEffect, useState } from "react";
-import { contentTable } from "../db/schema";
-import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
-import migrations from "../drizzle/migrations";
-import { Modal } from "react-native";
-import { datetime } from "drizzle-orm/singlestore-core";
-import { Button } from "@react-navigation/elements";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { HeaderButton, Text } from "@react-navigation/elements";
+import {
+  createStaticNavigation,
+  StaticParamList,
+} from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { Image } from "react-native";
+import { Home } from "./screens/Home";
+import { AddContent } from "./screens/addcontent";
 
-const expo = SQLite.openDatabaseSync("db.db");
-
-const db = drizzle(expo);
-
-export default function Index() {
-  const [isModalVisible, setModalVisibility] = useState(false);
-  const toggleModal = () => {
-    setModalVisibility(!isModalVisible);
-  };
-  const { success, error } = useMigrations(db, migrations);
-  const [items, setItems] = useState<
-    (typeof contentTable.$inferSelect)[] | null
-  >(null);
-
-  useEffect(() => {
-    if (!success) return;
-
-    (async () => {
-      await db.insert(contentTable).values([
-        {
-          content_description: "Test content",
-          content_type: "Podcast",
-          length: 15,
+const RootStack = createNativeStackNavigator({
+  screens: {
+    HomeTabs: {
+      screen: Home,
+      options: {
+        title: "Home",
+        headerShown: false,
+      },
+    },
+    Profile: {
+      screen: Profile,
+      linking: {
+        path: ":user(@[a-zA-Z0-9-_]+)",
+        parse: {
+          user: (value) => value.replace(/^@/, ""),
         },
-      ]);
+        stringify: {
+          user: (value) => `@${value}`,
+        },
+      },
+    },
+    Settings: {
+      screen: Settings,
+      options: ({ navigation }) => ({
+        presentation: "modal",
+        headerRight: () => (
+          <HeaderButton onPress={navigation.goBack}>
+            <Text>Close</Text>
+          </HeaderButton>
+        ),
+      }),
+    },
+    NotFound: {
+      screen: NotFound,
+      options: {
+        title: "404",
+      },
+      linking: {
+        path: "*",
+      },
+    },
+  },
+});
 
-      const content = await db.select().from(contentTable);
-      setItems(content);
-    })();
-  }, [success]);
+export const Navigation = createStaticNavigation(RootStack);
 
-  if (error) {
-    return (
-      <View>
-        <Text>Migration error: {error.message}</Text>
-      </View>
-    );
+type RootStackParamList = StaticParamList<typeof RootStack>;
+
+declare global {
+  namespace ReactNavigation {
+    interface RootParamList extends RootStackParamList {}
   }
-
-  if (!success) {
-    return (
-      <View>
-        <Text>Migration is in progress...</Text>
-      </View>
-    );
-  }
-
-  if (items === null || items.length === 0) {
-    return (
-      <View>
-        <Text>Data is empty</Text>
-      </View>
-    );
-  }
-
-  return (
-    <View
-      style={{
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-      }}
-    >
-      <Button>Add content</Button>
-
-      <Text>Viewing stored data</Text>
-
-      {items.map((item) => (
-        <Text key={item.id}>
-          {" "}
-          {item.id} {item.content_description}
-        </Text>
-      ))}
-    </View>
-  );
 }
